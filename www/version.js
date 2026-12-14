@@ -1,0 +1,69 @@
+// ============================================================
+//  VERSI APLIKASI
+//  Setiap kali aplikasi di-upgrade:
+//   1) ubah APP_VERSION di bawah (contoh '02' -> '03')
+//   2) tambahkan catatan baru di PALING ATAS daftar CHANGELOG
+//  Nomor versi di APK (Android) ikut otomatis saat dibuild di GitHub.
+// ============================================================
+window.APP_VERSION = '05';
+window.CHANGELOG = [
+  {
+    v: '05',
+    tgl: '14 Desember 2026',
+    catatan: [
+      'Absensi cepat: tombol Semua hadir dan Kosongkan.',
+      'Doa-doa harian (Arab, Latin, terjemah).',
+      'Jadwal sholat Ponorogo (tanpa internet) dan pengingat malam Jumat.',
+      'Kas dipisah: Kas Jamaah dan Dana Sosial, dengan kategori dan infaq kotak.',
+      'Santunan untuk anggota yang sakit atau berduka.',
+      'Laporan bulanan dan akhir tahun, siap dibagikan ke WhatsApp.',
+      'Tombol cepat di Beranda: Yasin, Tahlil, Al-Fatihah, Al-Ikhlas, Al-Falaq, An-Nas, Ayat Kursi.',
+      'Arisan: sisa pertemuan dan perkiraan tanggal putaran selesai.'
+    ]
+  },
+  {
+    v: '04',
+    tgl: '14 Desember 2026',
+    catatan: [
+      'Suara: nama pemenang arisan diucapkan otomatis (bisa dimatikan).',
+      'Rekap kehadiran: tabel dan persentase hadir tiap anggota, bisa dibagikan ke WhatsApp.',
+      'Dalil dan landasan Yasin, tahlil, dan arisan menurut pandangan NU.'
+    ]
+  },
+  {
+    v: '03',
+    tgl: '13 Desember 2026',
+    catatan: [
+      'Sinkron data: satu pengurus memegang data yang benar, anggota lain mengikuti.',
+      'Pengurus menerbitkan data lewat GitHub atau membagikan file lewat WhatsApp.',
+      'Anggota menekan Perbarui data (atau otomatis saat aplikasi dibuka).',
+      'Dua peran: Pengurus (bisa mengubah) dan Anggota (hanya melihat).'
+    ]
+  },
+  {
+    v: '02',
+    tgl: '13 Desember 2026',
+    catatan: [
+      'Pengumuman berupa teks berjalan di atas semua halaman, bisa diedit.',
+      'Daftar almarhum/almarhumah, tampil di bacaan Tahlil.',
+      'Arisan: catat cicilan iuran, uang arisan diterima, status penyerahan.',
+      'Bagikan hasil undian ke WhatsApp dengan satu tombol.',
+      'Pengingat ulang tahun anggota dan peringatan wafat.',
+      'Kolom keluarga; opsi satu keluarga satu giliran per putaran.',
+      'Mode huruf besar untuk seluruh aplikasi.',
+      'Gambar ikon dan banner baru.'
+    ]
+  },
+  {
+    v: '01',
+    tgl: '13 Desember 2026',
+    catatan: [
+      'Versi pertama aplikasi.',
+      'Visi, misi, pengurus, dan anggota bisa diedit (anggota bisa ditulis banyak sekaligus).',
+      'Bacaan Yasin (Arab, Latin, terjemah) dan Tahlil dengan terjemah.',
+      'Roulette undian arisan, catatan iuran, dan riwayat pemenang.',
+      'Jadwal kumpulan + pengingat, absensi, kas, dan galeri foto.',
+      'Link grup WhatsApp, kotak saran, cadangan data, dan PIN pengurus.'
+    ]
+  }
+];

@@ -1,0 +1,8 @@
+{
+  "appId": "id.dusunbentong.jamaah",
+  "appName": "Jamaah Bentong",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
