@@ -1,0 +1,27 @@
+name: Buka ZIP
+on:
+  push:
+    paths: ['jamaah-bentong.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  buka:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Buka ZIP dan salin file
+        run: |
+          set -e
+          unzip -q jamaah-bentong.zip -d /tmp/isi
+          cd /tmp/isi/jamaah-bentong
+          rm -rf .github
+          if [ -f "$GITHUB_WORKSPACE/data/jamaah.json" ]; then rm -rf data; fi
+          cp -a . "$GITHUB_WORKSPACE/"
+          cd "$GITHUB_WORKSPACE"
+          git rm -q jamaah-bentong.zip
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Isi dari ZIP"
+          git push
