@@ -61,6 +61,19 @@ function ultahHTML() {
 ${u.map(x => `<div class="it"><div class="grow"><b>${esc(x.a.nama)}</b><small>Ulang tahun${x.n > 0 && x.n < 120 ? ' ke-' + x.n : ''} · ${hariLagi(x.sel)}</small></div>${wa(x)}</div>`).join('')}
 ${w.map(x => `<div class="it"><div class="grow"><b>${esc(x.a.nama)}</b><small>🕊️ Peringatan wafat ke-${x.n} (tahun Masehi) · ${hariLagi(x.sel)}</small></div></div>`).join('')}</div></div>`;
 }
+const apkCard = () => {
+  const repo = (window.JB_CONFIG && JB_CONFIG.REPO || '').trim();
+  if (isNative() || !repo) return '';
+  try { if (localStorage.getItem('jb_noapk') === '1') return ''; } catch (e) { }
+  if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) return '';
+  return `<div class="card"><h2>📲 Pasang aplikasi di HP</h2>
+<p class="muted" style="margin:0 0 10px">Lebih praktis: ada pengingat jadwal dan malam Jumat, dan bisa dibuka tanpa browser.</p>
+<a class="btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://github.com/${esc(repo)}/releases/latest">⬇️ Unduh aplikasi (APK Android)</a>
+<p class="muted" style="margin:10px 0 0;font-size:.9em">Di halaman yang terbuka, ketuk file <b>.apk</b> di bagian Assets. Setelah terunduh, buka file itu lalu pilih Pasang. Kalau diminta izin, aktifkan Izinkan dari sumber ini.</p>
+<p class="muted" style="margin:8px 0 0;font-size:.9em">Tanpa unduh: di Chrome ketuk ⋮ lalu <b>Tambahkan ke layar utama</b>.</p>
+<div class="row" style="margin-top:8px"><button class="btn ghost" data-act="apk-tutup">Sembunyikan</button></div></div>`;
+};
+acts['apk-tutup'] = () => { try { localStorage.setItem('jb_noapk', '1'); } catch (e) { } render(); };
 pages.beranda = () => {
   const now = new Date(), nx = nextJadwal(), jm = infoJumat(now), hj = hijri(now);
   const misi = S.misi.split('\n').map(x => x.trim()).filter(Boolean);
@@ -70,6 +83,7 @@ pages.beranda = () => {
 <img class="logo" src="logo.jpg" alt="Jamaah Yasin Tahlil dan Arisan, Dusun Bentong, Desa Semanding">
 <p class="muted center" style="margin:-4px 0 12px">Kec. Kauman, Ponorogo</p>
 ${syncCard()}
+${apkCard()}
 ${quickHTML()}
 ${sholatCard()}
 <div class="card tgl"><b>${esc(now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</b>
