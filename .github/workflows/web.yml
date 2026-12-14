@@ -1,0 +1,30 @@
+name: Web
+on:
+  push:
+    branches: [main]
+    paths: ['www/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  terbit:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.dep.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tulis alamat sinkron data
+        run: |
+          echo "window.JB_CONFIG = { REPO: '${{ github.repository }}', BRANCH: '${{ github.event.repository.default_branch || github.ref_name }}' };" > www/config.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+      - id: dep
+        uses: actions/deploy-pages@v4
