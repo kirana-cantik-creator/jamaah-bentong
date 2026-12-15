@@ -83,6 +83,7 @@ pages.beranda = () => {
 <img class="logo" src="logo.jpg" alt="Jamaah Yasin Tahlil dan Arisan, Dusun Bentong, Desa Semanding">
 <p class="muted center" style="margin:-4px 0 12px">Kec. Kauman, Ponorogo</p>
 ${syncCard()}
+${infoDesaCard()}
 ${apkCard()}
 ${quickHTML()}
 ${sholatCard()}
@@ -423,6 +424,8 @@ pages.lainnya = ([sub, arg]) => {
     case 'laporan': return pgLaporan();
     case 'sholat': return pgSholat();
     case 'pengumuman': return pgPengumuman();
+    case 'infodesa': return pgInfoDesa();
+    case 'qr': return pgQR();
     case 'almarhum': return pgAlmarhum();
     case 'galeri': return pgGaleri();
     case 'link': return pgLink();
@@ -438,6 +441,8 @@ ${ico('📊', 'Rekap Kehadiran', 'Tabel dan persentase hadir tiap anggota', '#/l
 ${ico('📚', 'Dalil dan Landasan', 'Dasar Yasin, tahlil, dan arisan menurut NU', '#/lainnya/dalil')}
 ${ico('🔄', 'Sinkron Data', roMode() ? 'Perbarui data dari pengurus' : 'Terbitkan data agar semua anggota sama', '#/lainnya/sinkron')}
 ${ico('📢', 'Pengumuman', 'Teks berjalan di atas aplikasi', '#/lainnya/pengumuman')}
+${ico('🏛️', 'Info Desa Semanding', 'Kabar dan info penting dari desa', '#/lainnya/infodesa')}
+${ico('🔳', 'Bagikan Aplikasi (Kode QR)', 'Tunjukkan kode QR agar anggota bisa membuka web', '#/lainnya/qr')}
 ${ico('🕊️', 'Daftar Almarhum', 'Nama yang didoakan saat tahlil', '#/lainnya/almarhum')}
 ${ico('💰', 'Kas dan Dana Sosial', 'Kas jamaah, infaq kotak, santunan', '#/lainnya/kas')}
 ${ico('🤝', 'Santunan', 'Bantuan untuk yang sakit atau berduka', '#/lainnya/santunan')}
@@ -585,6 +590,69 @@ const formUmum = (p, onSave) => form(p ? 'Ubah Pengumuman' : 'Tambah Pengumuman'
 acts['add-umum'] = () => guard(() => formUmum(null, o => { S.pengumuman.push({ id: uid(), ...o }); save(); render(); }));
 acts['edit-umum'] = d => guard(() => { const p = S.pengumuman.find(x => x.id === d.id); if (p) formUmum(p, o => { Object.assign(p, o); save(); render(); }); });
 acts['del-umum'] = d => guard(() => confirmBox('Hapus pengumuman ini?', () => { S.pengumuman = S.pengumuman.filter(x => x.id !== d.id); save(); render(); }, 'Hapus'));
+
+
+/* ---------- info desa Semanding ---------- */
+const urutDesa = () => [...(S.infoDesa || [])].sort((a, b) => (b.penting ? 1 : 0) - (a.penting ? 1 : 0) || String(b.tgl || '').localeCompare(String(a.tgl || '')));
+const desaAktif = x => !x.sampai || x.sampai >= ymd(new Date());
+const desaTeks = x => `🏛️ *Info Desa Semanding*${x.penting ? ' — PENTING' : ''}\n*${x.judul}*\n${x.tgl ? tglId(x.tgl) + '\n' : ''}\n${x.isi || ''}${x.sumber ? '\n\nSumber: ' + x.sumber : ''}\n\n(Jamaah Yasin Tahlil & Arisan Dusun Bentong)`;
+function infoDesaCard() {
+  const l = urutDesa().filter(desaAktif).slice(0, 3);
+  if (!l.length) return '';
+  return `<div class="card"><h2>🏛️ Info Desa Semanding</h2><div class="list">${l.map(x => `<a class="it" style="text-decoration:none;color:inherit" href="#/lainnya/infodesa"><div class="grow"><b>${x.penting ? '❗ ' : ''}${esc(x.judul)}</b><small>${x.tgl ? esc(tglPendek(x.tgl)) + ' · ' : ''}${esc(String(x.isi || '').replace(/\s+/g, ' ').slice(0, 90))}${String(x.isi || '').length > 90 ? '…' : ''}</small></div></a>`).join('')}</div>
+<div class="row end" style="margin-top:6px"><a href="#/lainnya/infodesa" class="btn ghost" style="text-decoration:none">Lihat semua</a></div></div>`;
+}
+function pgInfoDesa() {
+  const l = urutDesa();
+  return {
+    t: 'Info Desa', back: '#/lainnya', html: `<div class="row end" style="margin:0 0 10px"><button class="btn" data-act="add-desa">＋ Tambah info desa</button></div>
+<div class="card list">${l.length ? l.map(x => { const exp = !desaAktif(x); return `<div class="it" ${exp ? 'style="opacity:.55"' : ''}><div class="grow"><b>${x.penting ? '❗ ' : ''}${esc(x.judul)}</b>${x.penting ? ' <span class="badge" style="margin:0">Penting</span>' : ''}
+<small>${x.tgl ? esc(tglId(x.tgl)) : ''}${x.sampai ? ' · ' + (exp ? 'sudah berakhir' : 'tampil sampai ' + esc(tglPendek(x.sampai))) : ''}${x.sumber ? ' · ' + esc(x.sumber) : ''}</small>
+<div class="pre" style="margin-top:6px">${esc(x.isi || '')}</div></div>
+<div style="display:flex;flex-direction:column;gap:4px"><button class="ib" data-act="bagi-desa" data-id="${x.id}" title="Bagikan ke WhatsApp">📤</button><button class="ib" data-act="edit-desa" data-id="${x.id}">✏️</button><button class="ib" data-act="del-desa" data-id="${x.id}">🗑</button></div></div>`; }).join('') : '<p class="muted center">Belum ada info dari desa.</p>'}</div>
+<p class="muted center">Catat di sini kabar dari Desa Semanding (kerja bakti, posyandu, pembagian bantuan, pengumuman kepala desa, dan lain-lain). Info yang ditandai <b>penting</b> juga tampil di teks berjalan. Setelah mengubah, ketuk <b>Terbitkan</b> di Sinkron Data supaya anggota ikut melihat.</p>`
+  };
+}
+const formDesa = (x, onSave) => form(x ? 'Ubah Info Desa' : 'Tambah Info Desa', [
+  { k: 'judul', label: 'Judul info', value: x?.judul, req: 1, ph: 'mis. Kerja bakti Minggu pagi', max: 120 },
+  { k: 'isi', label: 'Isi info', type: 'textarea', rows: 6, value: x?.isi, req: 1, ph: 'Tulis kabar dari desa selengkapnya…' },
+  { k: 'tgl', label: 'Tanggal info', type: 'date', value: x?.tgl || ymd(new Date()) },
+  { k: 'sumber', label: 'Sumber (boleh kosong)', value: x?.sumber, ph: 'mis. Kepala Desa / Bapak RT / Balai Desa' },
+  { k: 'sampai', label: 'Tampil sampai tanggal (kosongkan = selalu tampil)', type: 'date', value: x?.sampai },
+  { k: 'penting', label: 'Tandai PENTING (ikut tampil di teks berjalan)', type: 'checkbox', value: x?.penting }], onSave);
+acts['add-desa'] = () => guard(() => formDesa(null, o => { S.infoDesa.push({ id: uid(), ...o }); save(); render(); }));
+acts['edit-desa'] = d => guard(() => { const x = S.infoDesa.find(i => i.id === d.id); if (x) formDesa(x, o => { Object.assign(x, o); save(); render(); }); });
+acts['del-desa'] = d => guard(() => confirmBox('Hapus info desa ini?', () => { S.infoDesa = S.infoDesa.filter(i => i.id !== d.id); save(); render(); }, 'Hapus'));
+acts['bagi-desa'] = d => { const x = S.infoDesa.find(i => i.id === d.id); if (x) openExt('https://wa.me/?text=' + encodeURIComponent(desaTeks(x))); };
+
+/* ---------- kode QR bagikan aplikasi ---------- */
+const webUrl = () => {
+  const u = (S.set.webUrl || '').trim(); if (u) return u;
+  const r = ((window.JB_CONFIG && JB_CONFIG.REPO) || S.sync.repo || '').trim().split('/');
+  return r.length === 2 && r[0] && r[1] ? `https://${r[0].toLowerCase()}.github.io/${r[1]}/` : '';
+};
+function qrSvg(teks) {
+  try { const q = qrcode(0, 'M'); q.addData(teks); q.make(); return q.createSvgTag({ cellSize: 6, margin: 3, scalable: true }); } catch (e) { return ''; }
+}
+function pgQR() {
+  const u = webUrl();
+  return {
+    t: 'Bagikan Aplikasi', back: '#/lainnya', html: `<div class="card center"><h2>Kode QR aplikasi web</h2>
+${u ? `<div class="qrbox">${qrSvg(u)}</div><p style="word-break:break-all"><b>${esc(u)}</b></p>
+<p class="muted">Anggota cukup memindai kode ini dengan kamera HP, atau Bapak bisa menangkap layar (screenshot) lalu mengirimnya ke grup.</p>
+<div class="row" style="justify-content:center"><button class="btn" data-act="qr-salin">📋 Salin alamat</button><button class="btn ghost" data-act="qr-bagi">📤 Bagikan ke WA</button></div>`
+      : '<p class="muted">Alamat web belum diketahui. Ketuk Ubah alamat lalu isi alamat web aplikasi.</p>'}
+<div class="row" style="justify-content:center;margin-top:10px"><button class="btn ghost" data-act="qr-ubah">✏️ Ubah alamat</button></div></div>
+<div class="card"><h2>Alamat lebih pendek</h2><p class="muted" style="margin:0">Kalau punya link pendek (misalnya dari s.id atau bit.ly), ketuk <b>Ubah alamat</b> lalu isi link pendek itu. Kode QR dan tombol bagikan akan memakai alamat tersebut. Kosongkan untuk kembali ke alamat bawaan.</p></div>`
+  };
+}
+acts['qr-salin'] = async () => { try { await navigator.clipboard.writeText(webUrl()); toast('Alamat disalin'); } catch (e) { toast('Gagal menyalin, tekan lama pada alamat'); } };
+acts['qr-bagi'] = () => openExt('https://wa.me/?text=' + encodeURIComponent('Assalamu\'alaikum. Aplikasi Jamaah Yasin Tahlil & Arisan Dusun Bentong bisa dibuka lewat alamat ini:\n' + webUrl() + '\n\nPilih "Anggota" saat pertama kali membuka.'));
+acts['qr-ubah'] = () => form('Alamat web aplikasi', [{ k: 'u', label: 'Alamat (kosongkan = bawaan)', value: S.set.webUrl || webUrl(), ph: 'https://…' }], o => {
+  if (o.u && !/^https?:\/\//i.test(o.u)) { toast('Alamat harus diawali https://'); return false; }
+  S.set.webUrl = (o.u === webUrlDefault() ? '' : o.u); save(); render();
+});
+const webUrlDefault = () => { const t = S.set.webUrl; S.set.webUrl = ''; const d = webUrl(); S.set.webUrl = t; return d; };
 
 /* ---------- daftar almarhum ---------- */
 function pgAlmarhum() {
@@ -915,7 +983,7 @@ chg.dark = (d, el) => { S.set.dark = el.checked; save(); applyTheme(); };
 chg.hijri = (d, el) => { S.set.hijriAdj = parseInt(el.value, 10) || 0; save(); toast('Tersimpan'); };
 
 /* ================= SINKRON DATA ================= */
-const SHARED = ['visi', 'misi', 'pengurus', 'anggota', 'links', 'iuran', 'putaran', 'pemenang', 'kas', 'jadwal', 'pengumuman', 'almarhum', 'satuKeluarga', 'santunan'];
+const SHARED = ['visi', 'misi', 'pengurus', 'anggota', 'links', 'iuran', 'putaran', 'pemenang', 'kas', 'jadwal', 'pengumuman', 'infoDesa', 'almarhum', 'satuKeluarga', 'santunan'];
 const syncRepo = () => (S.sync.repo || (window.JB_CONFIG && JB_CONFIG.REPO) || '').trim();
 const syncBranch = () => (S.sync.branch || (window.JB_CONFIG && JB_CONFIG.BRANCH) || 'main').trim();
 const rawUrl = () => `https://raw.githubusercontent.com/${syncRepo()}/${syncBranch()}/data/jamaah.json`;

@@ -170,3 +170,5 @@ table.rk small{display:block;color:var(--muted);font-weight:400}
 .quick a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:46px;padding:6px 4px;border-radius:12px;background:var(--card);border:1px solid var(--line);color:var(--g2);font-weight:700;font-size:.82rem;text-decoration:none;line-height:1.15}
 :root[data-theme=dark] .quick a{color:var(--gold)}
 body.ro [data-act="hadir-semua"],body.ro [data-act="hadir-kosong"]{display:none!important}
+
+.qrbox{background:#fff;border-radius:14px;padding:8px;width:min(78vw,300px);margin:8px auto}.qrbox svg{display:block;width:100%;height:auto}

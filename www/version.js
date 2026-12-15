@@ -5,8 +5,17 @@
 //   2) tambahkan catatan baru di PALING ATAS daftar CHANGELOG
 //  Nomor versi di APK (Android) ikut otomatis saat dibuild di GitHub.
 // ============================================================
-window.APP_VERSION = '06';
+window.APP_VERSION = '07';
 window.CHANGELOG = [
+  {
+    v: '07',
+    tgl: '15 Desember 2026',
+    catatan: [
+      'Info Desa Semanding: kabar dan info penting dari desa, bisa ditambah dan diedit, ikut disinkronkan ke anggota.',
+      'Info desa yang ditandai penting ikut tampil di teks berjalan.',
+      'Kode QR untuk membagikan alamat aplikasi web, bisa memakai link pendek.'
+    ]
+  },
   {
     v: '06',
     tgl: '14 Desember 2026',

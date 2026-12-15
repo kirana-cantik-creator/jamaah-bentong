@@ -81,3 +81,8 @@ Satu HP (pengurus) memegang data yang benar. HP anggota hanya mengikuti.
 - **Laporan**: pilih tahun dan bulan (atau setahun penuh), bagikan ke WhatsApp.
 - **Tombol cepat** di Beranda untuk Yasin, Tahlil, Al-Fatihah, Al-Ikhlas, Al-Falaq, An-Nas, Ayat Kursi, dan Doa harian.
 - **Arisan**: kartu sisa pertemuan dan perkiraan tanggal putaran selesai.
+
+## I. Versi 07: Info Desa dan Kode QR
+
+- **Info Desa Semanding** (Lainnya > Info Desa Semanding): catat kabar dari desa. Tandai *Penting* agar ikut tampil di teks berjalan. Setelah mengubah, ketuk *Terbitkan* di Sinkron Data supaya anggota ikut melihat.
+- **Kode QR** (Lainnya > Bagikan Aplikasi): menampilkan kode QR alamat web. Kalau Bapak punya link pendek (s.id, bit.ly), ketuk *Ubah alamat* dan isi link itu.

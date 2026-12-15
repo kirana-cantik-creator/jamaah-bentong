@@ -48,6 +48,7 @@ const DEF = () => ({
   jadwal: [],
   pengumuman: [{ id: uid() + 'n', teks: 'Selamat datang di aplikasi Jamaah Yasin Tahlil & Arisan Dusun Bentong. Pengumuman dari pengurus akan tampil di sini.', sampai: '' }],
   almarhum: [],
+  infoDesa: [],
   satuKeluarga: false,
   santunan: [],
   sync: { mode: 'pengurus', asked: false, rev: 0, last: 0, repo: '', branch: '', askedNotif: false, opt: { hp: false, lahir: false, kas: true, iuran: true } },
@@ -195,6 +196,7 @@ function applyTheme() {
 function renderTicker() {
   const t = $('#ticker'), today = ymd(new Date());
   const l = (S.pengumuman || []).filter(p => !p.sampai || p.sampai >= today).map(p => String(p.teks).replace(/\s+/g, ' ').trim()).filter(Boolean);
+  (S.infoDesa || []).filter(x => x.penting && (!x.sampai || x.sampai >= today)).forEach(x => l.push('🏛️ Info Desa: ' + String(x.judul).replace(/\s+/g, ' ').trim()));
   if (!l.length) { t.hidden = true; t.dataset.k = ''; return; }
   t.hidden = false;
   const txt = l.join('   ✦   ');
