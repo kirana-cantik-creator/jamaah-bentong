@@ -5,8 +5,15 @@
 //   2) tambahkan catatan baru di PALING ATAS daftar CHANGELOG
 //  Nomor versi di APK (Android) ikut otomatis saat dibuild di GitHub.
 // ============================================================
-window.APP_VERSION = '07';
+window.APP_VERSION = '08';
 window.CHANGELOG = [
+  {
+    v: '08',
+    tgl: '15 Desember 2026',
+    catatan: [
+      'Versi web: tombol Unduh aplikasi langsung mengunduh APK terbaru, tanpa membuka halaman GitHub.'
+    ]
+  },
   {
     v: '07',
     tgl: '15 Desember 2026',

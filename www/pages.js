@@ -68,10 +68,23 @@ const apkCard = () => {
   if (window.matchMedia && matchMedia('(display-mode: standalone)').matches) return '';
   return `<div class="card"><h2>📲 Pasang aplikasi di HP</h2>
 <p class="muted" style="margin:0 0 10px">Lebih praktis: ada pengingat jadwal dan malam Jumat, dan bisa dibuka tanpa browser.</p>
-<a class="btn" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="https://github.com/${esc(repo)}/releases/latest">⬇️ Unduh aplikasi (APK Android)</a>
-<p class="muted" style="margin:10px 0 0;font-size:.9em">Di halaman yang terbuka, ketuk file <b>.apk</b> di bagian Assets. Setelah terunduh, buka file itu lalu pilih Pasang. Kalau diminta izin, aktifkan Izinkan dari sumber ini.</p>
+<button class="btn" style="display:block;width:100%" data-act="apk-unduh">⬇️ Unduh aplikasi (APK Android)</button>
+<p class="muted" style="margin:10px 0 0;font-size:.9em">Setelah terunduh, buka file itu (dari notifikasi atau folder Download) lalu pilih Pasang. Kalau diminta izin, aktifkan Izinkan dari sumber ini.</p>
+<p class="muted" style="margin:8px 0 0;font-size:.9em">Unduhan tidak mulai? <a href="https://github.com/${esc(repo)}/releases/latest" target="_blank" rel="noopener">Buka halaman rilis</a>.</p>
 <p class="muted" style="margin:8px 0 0;font-size:.9em">Tanpa unduh: di Chrome ketuk ⋮ lalu <b>Tambahkan ke layar utama</b>.</p>
 <div class="row" style="margin-top:8px"><button class="btn ghost" data-act="apk-tutup">Sembunyikan</button></div></div>`;
+};
+acts['apk-unduh'] = async () => {
+  const repo = (window.JB_CONFIG && JB_CONFIG.REPO || '').trim(); if (!repo) return;
+  toast('Menyiapkan unduhan…');
+  try {
+    const r = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json(), a = (j.assets || []).find(x => /\.apk$/i.test(x.name));
+    if (!a) throw new Error('tanpa apk');
+    toast('Mengunduh ' + a.name);
+    location.href = a.browser_download_url;
+  } catch (e) { toast('Gagal menyiapkan unduhan, membuka halaman rilis'); setTimeout(() => window.open(`https://github.com/${repo}/releases/latest`, '_blank'), 900); }
 };
 acts['apk-tutup'] = () => { try { localStorage.setItem('jb_noapk', '1'); } catch (e) { } render(); };
 pages.beranda = () => {
