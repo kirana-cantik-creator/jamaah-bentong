@@ -86,3 +86,13 @@ Satu HP (pengurus) memegang data yang benar. HP anggota hanya mengikuti.
 
 - **Info Desa Semanding** (Lainnya > Info Desa Semanding): catat kabar dari desa. Tandai *Penting* agar ikut tampil di teks berjalan. Setelah mengubah, ketuk *Terbitkan* di Sinkron Data supaya anggota ikut melihat.
 - **Kode QR** (Lainnya > Bagikan Aplikasi): menampilkan kode QR alamat web. Kalau Bapak punya link pendek (s.id, bit.ly), ketuk *Ubah alamat* dan isi link itu.
+
+## J. Versi 09
+
+- **Web offline**: setelah web pernah dibuka sekali, tetap bisa dibuka tanpa internet. Bisa ditambahkan ke layar utama dengan ikon sendiri.
+- **Giliran Tuan Rumah** (Lainnya): urutan rumah, rumah berikutnya, tombol peta, buat jadwal dari rumah itu.
+- **Tugas pertemuan dan Catatan pertemuan**: di halaman detail jadwal. Tombol Saran bergilir memilih anggota yang paling lama tidak bertugas.
+- **Ekspor Data** (Lainnya): file CSV untuk Excel atau Google Sheets.
+- **Pengingat iuran massal**: di Arisan > Iuran, satu pesan WhatsApp untuk semua yang belum bayar.
+- **Peringkat Kehadiran** (Lainnya).
+- Semua data baru (tuan rumah, tugas, catatan) ikut tersinkron ke anggota lewat Terbitkan.

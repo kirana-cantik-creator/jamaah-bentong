@@ -145,7 +145,7 @@ hr{border:0;border-top:1px solid var(--line);margin:12px 0}
 .btn small{display:block;font-weight:400;opacity:.85;font-size:.82rem}
 body.ro [data-act^="edit-"],body.ro [data-act^="add-"],body.ro [data-act^="del-"],
 body.ro [data-act="set-iuran"],body.ro [data-act="cicil"],body.ro [data-act="serah"],
-body.ro [data-act="putaran-baru"],body.ro [data-act="simpan-menang"]{display:none!important}
+body.ro [data-act="putaran-baru"],body.ro [data-act="simpan-menang"],body.ro [data-act="iuran-ingat"],body.ro [data-act="tuan-giliran"],body.ro [data-act="add-tuan-anggota"]{display:none!important}
 body.ro input[data-chg="bayar"],body.ro input[data-chg="hadir"]{pointer-events:none}
 .mono{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;word-break:break-all;user-select:all}
 details{margin-top:10px}summary{cursor:pointer;font-weight:600}

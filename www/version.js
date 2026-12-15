@@ -5,8 +5,21 @@
 //   2) tambahkan catatan baru di PALING ATAS daftar CHANGELOG
 //  Nomor versi di APK (Android) ikut otomatis saat dibuild di GitHub.
 // ============================================================
-window.APP_VERSION = '08';
+window.APP_VERSION = '09';
 window.CHANGELOG = [
+  {
+    v: '09',
+    tgl: '15 Desember 2026',
+    catatan: [
+      'Web bisa dibuka tanpa internet setelah pernah dibuka, dan bisa dipasang ke layar utama dengan ikon sendiri.',
+      'Giliran Tuan Rumah: urutan rumah kumpulan, rumah berikutnya, tombol peta, dan buat jadwal dari rumah tersebut.',
+      'Tugas tiap pertemuan (pembaca Yasin, pemimpin tahlil, pembaca doa) dengan saran bergilir, tampil di jadwal dan undangan.',
+      'Catatan pertemuan (notulen) yang bisa dibagikan ke WhatsApp.',
+      'Ekspor data ke file CSV (anggota, kas, kehadiran, iuran, pemenang) untuk Excel atau Google Sheets.',
+      'Pengingat iuran massal: satu pesan WhatsApp berisi semua yang belum bayar.',
+      'Peringkat kehadiran anggota paling rajin per bulan, bulan lalu, tahun, atau semua waktu.'
+    ]
+  },
   {
     v: '08',
     tgl: '15 Desember 2026',

@@ -49,6 +49,8 @@ const DEF = () => ({
   pengumuman: [{ id: uid() + 'n', teks: 'Selamat datang di aplikasi Jamaah Yasin Tahlil & Arisan Dusun Bentong. Pengumuman dari pengurus akan tampil di sini.', sampai: '' }],
   almarhum: [],
   infoDesa: [],
+  tuanRumah: [],
+  tuanIdx: 0,
   satuKeluarga: false,
   santunan: [],
   sync: { mode: 'pengurus', asked: false, rev: 0, last: 0, repo: '', branch: '', askedNotif: false, opt: { hp: false, lahir: false, kas: true, iuran: true } },

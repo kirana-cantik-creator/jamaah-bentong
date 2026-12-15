@@ -103,7 +103,7 @@ ${sholatCard()}
 <div class="card tgl"><b>${esc(now.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</b>
 ${hj ? `<br><span>${esc(hj)} H</span>` : ''}${jm ? `<br><span class="badge">${jm}</span>` : ''}</div>
 ${nx ? `<a class="card" style="display:block;text-decoration:none;color:inherit" href="#/lainnya/jadwal/${nx.id}"><h2>📅 Kumpulan berikutnya</h2>
-<b>${esc(tglId(nx.tgl))}</b><br>Jam ${esc(nx.jam)}${nx.tempat ? ' · ' + esc(nx.tempat) : ''}</a>`
+<b>${esc(tglId(nx.tgl))}</b><br>Jam ${esc(nx.jam)}${nx.tempat ? ' · ' + esc(nx.tempat) : ''}${tugasTeks(nx) ? '<br><small class="muted">' + esc(tugasTeks(nx)).replace(/\n/g, '<br>') + '</small>' : ''}</a>`
       : `<a class="card" style="display:block;text-decoration:none;color:inherit" href="#/lainnya/jadwal"><h2>📅 Jadwal kumpulan</h2><span class="muted">Belum ada jadwal. Ketuk untuk menambah.</span></a>`}
 ${ultahHTML()}
 <div class="card"><div class="ch"><h2>Visi</h2><button class="ib" data-act="edit-visi">✏️</button></div><p class="pre">${esc(S.visi)}</p></div>
@@ -378,6 +378,7 @@ function arisanIuran() {
 <div class="row sb"><span>Iuran per orang: <b>${rp(S.iuran)}</b></span><button class="ib" data-act="set-iuran">✏️</button></div>
 <hr><div class="row sb"><span>Lunas: <b>${np}</b> dari ${m.length}</span><b class="in">${rp(tot)}</b></div>
 <small class="muted">Target ${rp(target)} · masih kurang ${rp(Math.max(0, target - tot))}</small></div>
+<div class="row" style="margin:0 0 10px"><button class="btn ghost" data-act="iuran-ingat" data-id="${j.id}">📣 Ingatkan semua yang belum bayar (WA)</button></div>
 <div class="card list">${m.length ? m.map(a => {
     const ok = paid.has(a.id), part = (j.cicil || {})[a.id] || 0, kurang = Math.max(0, S.iuran - amtPaid(j, a.id)), n = waNum(a.hp);
     const st = ok ? '✅ lunas' : part ? `🟡 dibayar ${rp(part)} · kurang ${rp(kurang)}` : 'belum bayar';
@@ -438,6 +439,9 @@ pages.lainnya = ([sub, arg]) => {
     case 'sholat': return pgSholat();
     case 'pengumuman': return pgPengumuman();
     case 'infodesa': return pgInfoDesa();
+    case 'tuan': return pgTuan();
+    case 'peringkat': return pgPeringkat();
+    case 'ekspor': return pgEkspor();
     case 'qr': return pgQR();
     case 'almarhum': return pgAlmarhum();
     case 'galeri': return pgGaleri();
@@ -450,7 +454,9 @@ pages.lainnya = ([sub, arg]) => {
   return {
     t: 'Lainnya', html: `<div class="menu">
 ${ico('📅', 'Jadwal & Absensi', 'Jadwal kumpulan, pengingat, daftar hadir', '#/lainnya/jadwal')}
+${ico('🏠', 'Giliran Tuan Rumah', 'Urutan rumah kumpulan, rumah berikutnya, dan peta', '#/lainnya/tuan')}
 ${ico('📊', 'Rekap Kehadiran', 'Tabel dan persentase hadir tiap anggota', '#/lainnya/rekap')}
+${ico('🏆', 'Peringkat Kehadiran', 'Anggota paling rajin per bulan dan tahun', '#/lainnya/peringkat')}
 ${ico('📚', 'Dalil dan Landasan', 'Dasar Yasin, tahlil, dan arisan menurut NU', '#/lainnya/dalil')}
 ${ico('🔄', 'Sinkron Data', roMode() ? 'Perbarui data dari pengurus' : 'Terbitkan data agar semua anggota sama', '#/lainnya/sinkron')}
 ${ico('📢', 'Pengumuman', 'Teks berjalan di atas aplikasi', '#/lainnya/pengumuman')}
@@ -464,6 +470,7 @@ ${ico('🕌', 'Jadwal Sholat', 'Ponorogo, plus pengingat malam Jumat', '#/lainny
 ${ico('🖼️', 'Galeri Foto', 'Foto kegiatan jamaah', '#/lainnya/galeri')}
 ${ico('🔗', 'Grup WhatsApp & Link', 'Link grup dan tautan lainnya', '#/lainnya/link')}
 ${ico('💌', 'Kotak Saran', 'Kirim saran lewat WhatsApp', '#/lainnya/saran')}
+${ico('📤', 'Ekspor Data', 'Anggota, kas, kehadiran, iuran (Excel / Sheets)', '#/lainnya/ekspor')}
 ${ico('💾', 'Cadangan Data', 'Simpan / pulihkan data jamaah', '#/lainnya/backup')}
 ${ico('🔐', 'PIN Pengurus', S.pinHash ? 'Aktif – hanya pengurus bisa mengubah data' : 'Belum diatur', '#/lainnya/pin')}
 ${ico('ℹ️', 'Tentang Aplikasi', 'Versi ' + APP_VERSION + ' · pembuat · pengaturan', '#/lainnya/tentang')}</div>`
@@ -498,13 +505,14 @@ function jadwalList() {
 <div class="card"><h2>Sudah lewat</h2><div class="list">${past.map(row).join('') || '<p class="muted">Belum ada.</p>'}</div></div>`
   };
 }
-function formJadwal(j, onSave) {
+function formJadwal(j, onSave, pre) {
+  const b = j || pre;
   form(j ? 'Ubah Jadwal' : 'Tambah Jadwal', [
-    { k: 'tgl', label: 'Tanggal', type: 'date', value: j?.tgl || ymd(new Date()), req: 1 },
-    { k: 'jam', label: 'Jam', type: 'time', value: j?.jam || '19:30', req: 1 },
-    { k: 'tempat', label: 'Tempat / giliran rumah', value: j?.tempat, ph: 'mis. Rumah Bpk. …' },
+    { k: 'tgl', label: 'Tanggal', type: 'date', value: b?.tgl || ymd(new Date()), req: 1 },
+    { k: 'jam', label: 'Jam', type: 'time', value: b?.jam || '19:30', req: 1 },
+    { k: 'tempat', label: 'Tempat / giliran rumah', value: b?.tempat, ph: 'mis. Rumah Bpk. …' },
     { k: 'catatan', label: 'Catatan (boleh kosong)', type: 'textarea', rows: 2, value: j?.catatan },
-    { k: 'ingat', label: 'Ingatkan lewat notifikasi (H-1 jam 18.00 & 2 jam sebelum acara)', type: 'checkbox', value: j ? j.ingat : true }], onSave);
+    { k: 'ingat', label: 'Ingatkan lewat notifikasi (H-1 jam 18.00 & 2 jam sebelum acara)', type: 'checkbox', value: j ? j.ingat : (pre ? pre.ingat !== false : true) }], onSave);
 }
 acts['add-jadwal'] = () => guard(() => formJadwal(null, async o => {
   const j = { id: uid(), ...o, hadir: [], bayar: [] }; S.jadwal.push(j); save(); await jadwalNotif(j, true); render();
@@ -513,13 +521,14 @@ function jadwalDetail(id) {
   const j = S.jadwal.find(x => x.id === id);
   if (!j) return { t: 'Jadwal', back: '#/lainnya/jadwal', html: '<div class="card center">Jadwal tidak ditemukan.</div>' };
   const m = members(), hd = new Set(j.hadir || []);
-  const undangan = encodeURIComponent(`Assalamualaikum Wr. Wb.\nMengingatkan kumpulan Jamaah Yasin Tahlil & Arisan Dusun Bentong:\n📅 ${tglId(j.tgl)}\n🕗 Jam ${j.jam}\n📍 ${j.tempat || '-'}${j.catatan ? '\n📝 ' + j.catatan : ''}\n\nMohon hadir tepat waktu. Terima kasih 🙏`);
+  const undangan = encodeURIComponent(`Assalamualaikum Wr. Wb.\nMengingatkan kumpulan Jamaah Yasin Tahlil & Arisan Dusun Bentong:\n📅 ${tglId(j.tgl)}\n🕗 Jam ${j.jam}\n📍 ${j.tempat || '-'}${j.catatan ? '\n📝 ' + j.catatan : ''}${tugasTeks(j) ? '\n\n' + tugasTeks(j) : ''}\n\nMohon hadir tepat waktu. Terima kasih 🙏`);
   return {
-    t: 'Detail Jadwal', back: '#/lainnya/jadwal', html: `<div class="card"><h2>${esc(tglId(j.tgl))}</h2><p>🕗 Jam ${esc(j.jam)}</p><p>📍 ${esc(j.tempat || '-')}</p>${j.catatan ? `<p class="pre">📝 ${esc(j.catatan)}</p>` : ''}
+    t: 'Detail Jadwal', back: '#/lainnya/jadwal', html: `<div class="card"><h2>${esc(tglId(j.tgl))}</h2><p>🕗 Jam ${esc(j.jam)}</p><p>📍 ${esc(j.tempat || '-')}${j.tempat ? ` · <a href="${esc(petaTempat(j.tempat))}" target="_blank" rel="noopener">Buka peta</a>` : ''}</p>${j.catatan ? `<p class="pre">📝 ${esc(j.catatan)}</p>` : ''}
 <p class="muted">${j.ingat ? '🔔 Pengingat aktif' : '🔕 Tanpa pengingat'}</p>
 <div class="row" style="margin-top:8px"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${undangan}">📤 Bagikan ke WA</a>
 <button class="ib" data-act="edit-jadwal" data-id="${j.id}">✏️</button><button class="ib" data-act="del-jadwal" data-id="${j.id}">🗑</button></div>
 <div style="margin-top:8px"><a href="#/arisan/iuran" data-act="ke-iuran" data-id="${j.id}">💵 Lihat iuran pertemuan ini</a></div></div>
+${tugasNotulenHTML(j)}
 <div class="card"><h2>Daftar hadir (${hd.size}/${m.length}) · ${m.length ? Math.round(hd.size / m.length * 100) : 0}%</h2>
 <div class="row" style="margin-bottom:6px"><button class="btn ghost" data-act="hadir-semua" data-id="${j.id}">✔ Semua hadir</button><button class="btn ghost" data-act="hadir-kosong" data-id="${j.id}">Kosongkan</button></div><div class="list">${m.length ? m.map(a => `<label class="it pay"><input type="checkbox" data-chg="hadir" data-j="${j.id}" data-id="${a.id}" ${hd.has(a.id) ? 'checked' : ''}><div class="grow"><b>${a.no}. ${esc(a.nama)}</b></div></label>`).join('') : '<p class="muted">Belum ada anggota.</p>'}</div></div>`
   };
@@ -555,7 +564,7 @@ const lvl = p => p >= 75 ? 'hi' : p >= 50 ? 'mid' : 'lo';
 function pgRekap() {
   const { js, m, rows, tot } = rekapData();
   const opt = (n, l) => `<option value="${n}" ${rekapN === n ? 'selected' : ''}>${l}</option>`;
-  let h = `<div class="card"><label class="fld"><span>Periode</span><select data-chg="rekap-n">${opt(0, 'Semua pertemuan')}${opt(6, '6 pertemuan terakhir')}${opt(12, '12 pertemuan terakhir')}</select></label></div>`;
+  let h = `<div class="card"><label class="fld"><span>Periode</span><select data-chg="rekap-n">${opt(0, 'Semua pertemuan')}${opt(6, '6 pertemuan terakhir')}${opt(12, '12 pertemuan terakhir')}</select></label><p style="margin:8px 0 0"><a href="#/lainnya/peringkat">🏆 Lihat peringkat anggota rajin</a></p></div>`;
   if (!js.length || !m.length) return { t: 'Rekap Kehadiran', back: '#/lainnya', html: h + `<div class="card center"><p>${!m.length ? 'Belum ada anggota.' : 'Belum ada pertemuan yang daftar hadirnya diisi.'}</p><a class="btn" href="#/lainnya/jadwal">Buka Jadwal</a></div>` };
   const sorted = [...rows].sort((x, y) => y.pct - x.pct || x.a.no - y.a.no);
   h += `<div class="card center"><span class="muted">Rata-rata kehadiran</span><div class="saldo ${lvl(tot)}t">${tot}%</div><span class="muted">${js.length} pertemuan tercatat · ${m.length} anggota</span></div>
@@ -666,6 +675,167 @@ acts['qr-ubah'] = () => form('Alamat web aplikasi', [{ k: 'u', label: 'Alamat (k
   S.set.webUrl = (o.u === webUrlDefault() ? '' : o.u); save(); render();
 });
 const webUrlDefault = () => { const t = S.set.webUrl; S.set.webUrl = ''; const d = webUrl(); S.set.webUrl = t; return d; };
+
+/* ---------- giliran tuan rumah ---------- */
+const mapsCari = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+const petaRumah = h => (h.peta && /^https?:\/\//i.test(h.peta)) ? h.peta : mapsCari((h.alamat || h.nama) + ' Dusun Bentong, Semanding, Kauman, Ponorogo');
+const petaTempat = t => { const h = (S.tuanRumah || []).find(x => x.nama && String(t).toLowerCase().includes(x.nama.toLowerCase())); return h ? petaRumah(h) : mapsCari(t + ' Dusun Bentong, Semanding, Kauman, Ponorogo'); };
+const tuanNext = () => { const l = S.tuanRumah || []; return l.length ? l[((S.tuanIdx || 0) % l.length + l.length) % l.length] : null; };
+function pgTuan() {
+  const l = S.tuanRumah || [], nx = tuanNext(), ni = nx ? l.indexOf(nx) : -1;
+  const item = (h, i) => `<div class="it"><div class="no">${i + 1}</div><div class="grow"><b>${esc(h.nama)}</b>${i === ni ? ' <span class="badge" style="margin:0">Berikutnya</span>' : ''}<small>${esc(h.alamat || 'alamat belum diisi')}${h.ket ? ' · ' + esc(h.ket) : ''}</small>
+<div class="row" style="margin-top:4px"><a href="${esc(petaRumah(h))}" target="_blank" rel="noopener">📍 Buka peta</a>${i !== ni ? `<button class="ib" data-act="tuan-giliran" data-id="${h.id}" title="Jadikan giliran berikutnya">▶</button>` : ''}</div></div>
+<div style="display:flex;flex-direction:column;gap:4px"><button class="ib" data-act="edit-tuan-naik" data-id="${h.id}" title="Naikkan">▲</button><button class="ib" data-act="edit-tuan-turun" data-id="${h.id}" title="Turunkan">▼</button></div>
+<div style="display:flex;flex-direction:column;gap:4px"><button class="ib" data-act="edit-tuan" data-id="${h.id}">✏️</button><button class="ib" data-act="del-tuan" data-id="${h.id}">🗑</button></div></div>`;
+  return {
+    t: 'Giliran Tuan Rumah', back: '#/lainnya', html: `${nx ? `<div class="card"><h2>🏠 Giliran berikutnya</h2><b style="font-size:1.1em">${esc(nx.nama)}</b><p class="muted" style="margin:4px 0">${esc(nx.alamat || '')}</p>
+<div class="row"><a class="btn" href="${esc(petaRumah(nx))}" target="_blank" rel="noopener">📍 Buka peta</a><button class="btn ghost" data-act="edit-tuan-jadwal">📅 Buat jadwal di sini</button><button class="btn ghost" data-act="edit-tuan-maju">✔ Sudah, maju ke berikutnya</button></div></div>` : ''}
+<div class="row sb" style="margin:0 0 10px"><button class="btn ghost" data-act="add-tuan-anggota">👥 Isi dari anggota</button><button class="btn" data-act="add-tuan">＋ Tambah rumah</button></div>
+<div class="card list">${l.length ? l.map(item).join('') : '<p class="muted center">Belum ada daftar. Ketuk Isi dari anggota atau Tambah rumah.</p>'}</div>
+<p class="muted center">Urutan rumah dipakai bergiliran. Setelah kumpulan selesai, ketuk "maju ke berikutnya". Tombol peta membuka Google Maps. Kalau Bapak mengisi link lokasi dari Google Maps, peta menunjuk titik yang tepat.</p>`
+  };
+}
+const formTuan = (h, onSave) => form(h ? 'Ubah Rumah' : 'Tambah Rumah', [
+  { k: 'nama', label: 'Nama tuan rumah', value: h?.nama, req: 1, ph: 'mis. Bpk. Slamet' },
+  { k: 'alamat', label: 'Alamat / RT (boleh kosong)', value: h?.alamat },
+  { k: 'peta', label: 'Link lokasi Google Maps (boleh kosong)', value: h?.peta, ph: 'https://maps.app.goo.gl/…' },
+  { k: 'ket', label: 'Catatan (boleh kosong)', value: h?.ket }], o => {
+  if (o.peta && !/^https?:\/\//i.test(o.peta)) { toast('Link peta harus diawali https://'); return false; }
+  return onSave(o);
+});
+acts['add-tuan'] = () => guard(() => formTuan(null, o => { S.tuanRumah.push({ id: uid(), ...o }); save(); render(); }));
+acts['edit-tuan'] = d => guard(() => { const h = S.tuanRumah.find(x => x.id === d.id); if (h) formTuan(h, o => { Object.assign(h, o); save(); render(); }); });
+acts['del-tuan'] = d => guard(() => confirmBox('Hapus rumah ini dari daftar giliran?', () => {
+  const nx = tuanNext(); S.tuanRumah = S.tuanRumah.filter(x => x.id !== d.id);
+  const i = nx ? S.tuanRumah.indexOf(nx) : -1; S.tuanIdx = i >= 0 ? i : 0; save(); render();
+}, 'Hapus'));
+const tuanGeser = (id, dlt) => { const l = S.tuanRumah, i = l.findIndex(x => x.id === id), j = i + dlt; if (i < 0 || j < 0 || j >= l.length) return; const nx = tuanNext(); [l[i], l[j]] = [l[j], l[i]]; S.tuanIdx = l.indexOf(nx); save(); render(); };
+acts['edit-tuan-naik'] = d => guard(() => tuanGeser(d.id, -1));
+acts['edit-tuan-turun'] = d => guard(() => tuanGeser(d.id, 1));
+acts['tuan-giliran'] = d => guard(() => { const i = S.tuanRumah.findIndex(x => x.id === d.id); if (i >= 0) { S.tuanIdx = i; save(); render(); } });
+acts['edit-tuan-maju'] = () => guard(() => { const n = (S.tuanRumah || []).length; if (n) { S.tuanIdx = ((S.tuanIdx || 0) + 1) % n; save(); render(); toast('Giliran berikutnya: ' + tuanNext().nama); } });
+acts['edit-tuan-jadwal'] = () => guard(() => {
+  const h = tuanNext(); if (!h) return;
+  formJadwal(null, async o => { const j = { id: uid(), ...o, hadir: [], bayar: [] }; S.jadwal.push(j); save(); await jadwalNotif(j, true); nav('lainnya/jadwal/' + j.id); },
+    { tempat: 'Rumah ' + h.nama + (h.alamat ? ' (' + h.alamat + ')' : '') });
+});
+acts['add-tuan-anggota'] = () => guard(() => {
+  const ada = new Set(S.tuanRumah.map(x => String(x.nama).toLowerCase())); let n = 0;
+  members().forEach(a => { if (!ada.has(a.nama.toLowerCase())) { S.tuanRumah.push({ id: uid(), nama: a.nama, alamat: a.alamat || '', peta: '', ket: '' }); n++; } });
+  save(); render(); toast(n ? n + ' rumah ditambahkan' : 'Semua anggota sudah ada di daftar');
+});
+
+/* ---------- tugas pertemuan & notulen ---------- */
+const TUGAS = [['yasin', 'Pembaca Yasin', '📖'], ['tahlil', 'Pemimpin tahlil', '🕌'], ['doa', 'Pembaca doa', '🤲']];
+const tugasTeks = j => { const t = j.tugas || {}; return TUGAS.filter(r => t[r[0]]).map(r => `${r[2]} ${r[1]}: ${t[r[0]]}`).join('\n'); };
+function saranTugas(j) {
+  const m = members(), pakai = new Set(), hasil = {};
+  const lalu = S.jadwal.filter(x => x.id !== j.id && x.tugas && x.tgl <= j.tgl).sort((a, b) => a.tgl.localeCompare(b.tgl));
+  TUGAS.forEach(([k]) => {
+    const last = {}; lalu.forEach(x => { if (x.tugas[k]) last[x.tugas[k]] = x.tgl; });
+    const urut = [...m].sort((a, b) => String(last[a.nama] || '').localeCompare(String(last[b.nama] || '')) || a.no - b.no);
+    const pilih = urut.find(a => !pakai.has(a.id)) || urut[0];
+    if (pilih) { hasil[k] = pilih.nama; pakai.add(pilih.id); }
+  });
+  return hasil;
+}
+function tugasNotulenHTML(j) {
+  const t = j.tugas || {};
+  return `<div class="card"><h2>Tugas pertemuan</h2><div class="list">${TUGAS.map(r => `<div class="it"><div class="grow"><small>${r[2]} ${r[1]}</small><b>${esc(t[r[0]] || '—')}</b></div></div>`).join('')}</div>
+<div class="row" style="margin-top:6px"><button class="btn ghost" data-act="edit-tugas-saran" data-id="${j.id}">🔄 Saran bergilir</button><button class="btn ghost" data-act="edit-tugas" data-id="${j.id}">✏️ Ubah tugas</button></div>
+<small class="muted">Saran bergilir memilih anggota yang paling lama tidak bertugas.</small></div>
+<div class="card"><h2>Catatan pertemuan (notulen)</h2>${j.notulen ? `<p class="pre">${esc(j.notulen)}</p>` : '<p class="muted">Belum ada catatan.</p>'}
+<div class="row"><button class="btn ghost" data-act="edit-notulen" data-id="${j.id}">✏️ ${j.notulen ? 'Ubah' : 'Tulis'} catatan</button><button class="btn" data-act="bagi-notulen" data-id="${j.id}">📤 Bagikan ke WA</button></div></div>`;
+}
+acts['edit-tugas-saran'] = d => guard(() => { const j = S.jadwal.find(x => x.id === d.id); if (!j) return; if (!members().length) { toast('Belum ada anggota'); return; } j.tugas = saranTugas(j); save(); render(); toast('Tugas diisi bergilir. Ketuk Ubah tugas untuk mengganti.'); });
+acts['edit-tugas'] = d => guard(() => {
+  const j = S.jadwal.find(x => x.id === d.id); if (!j) return; const t = j.tugas || {};
+  form('Tugas Pertemuan', TUGAS.map(r => ({ k: r[0], label: r[1] + ' (boleh kosong)', value: t[r[0]], ph: 'nama anggota atau ustaz' })), o => { j.tugas = o; save(); render(); });
+});
+acts['edit-notulen'] = d => guard(() => {
+  const j = S.jadwal.find(x => x.id === d.id); if (!j) return;
+  form('Catatan Pertemuan', [{ k: 'n', label: 'Catatan / hasil kumpulan', type: 'textarea', rows: 8, value: j.notulen, ph: 'mis. Disepakati kumpulan berikutnya di rumah… Kas masuk… Hal lain…' }], o => { j.notulen = o.n; save(); render(); });
+});
+acts['bagi-notulen'] = d => {
+  const j = S.jadwal.find(x => x.id === d.id); if (!j) return;
+  const m = members(), n = (j.hadir || []).length, tt = tugasTeks(j);
+  openExt('https://wa.me/?text=' + encodeURIComponent(`📝 *Catatan kumpulan Jamaah Yasin Tahlil & Arisan*\nDusun Bentong\n📅 ${tglId(j.tgl)}${j.tempat ? '\n📍 ' + j.tempat : ''}\n👥 Hadir: ${n} dari ${m.length}${m.length ? ' (' + Math.round(n / m.length * 100) + '%)' : ''}${S.iuran ? '\n💵 Iuran terkumpul: ' + rp(terkumpul(j)) : ''}${tt ? '\n\n' + tt : ''}${j.notulen ? '\n\n' + j.notulen : ''}`));
+};
+
+/* ---------- pengingat iuran massal ---------- */
+acts['iuran-ingat'] = d => {
+  const j = S.jadwal.find(x => x.id === d.id); if (!j) return;
+  const bel = members().map(a => ({ a, k: Math.max(0, S.iuran - amtPaid(j, a.id)) })).filter(x => x.k > 0);
+  if (!bel.length) { toast('Semua sudah lunas 👍'); return; }
+  openExt('https://wa.me/?text=' + encodeURIComponent(`📣 *Pengingat iuran arisan*\nJamaah Yasin Tahlil & Arisan Dusun Bentong\nPertemuan ${tglId(j.tgl)}${j.tempat ? ' (' + j.tempat + ')' : ''}\nIuran per orang: ${rp(S.iuran)}\n\nBelum lunas (${bel.length} orang):\n${bel.map(x => `${x.a.no}. ${x.a.nama} – kurang ${rp(x.k)}`).join('\n')}\n\nMohon segera diselesaikan. Terima kasih 🙏`));
+};
+
+/* ---------- peringkat kehadiran ---------- */
+let perPeringkat = 'tahun';
+function peringkatData(per) {
+  const now = new Date(), t = ymd(now), y = now.getFullYear(), mo = now.getMonth();
+  const awalAkhir = per === 'bulan' ? [ymd(new Date(y, mo, 1)), ymd(new Date(y, mo + 1, 0))]
+    : per === 'lalu' ? [ymd(new Date(y, mo - 1, 1)), ymd(new Date(y, mo, 0))]
+    : per === 'tahun' ? [y + '-01-01', y + '-12-31'] : ['0000-00-00', '9999-12-31'];
+  const js = S.jadwal.filter(j => j.tgl <= t && j.tgl >= awalAkhir[0] && j.tgl <= awalAkhir[1] && (j.hadir || []).length > 0);
+  const rows = members().map(a => { const c = js.filter(j => (j.hadir || []).includes(a.id)).length; return { a, c, pct: js.length ? Math.round(c / js.length * 100) : 0 }; })
+    .sort((x, y2) => y2.c - x.c || x.a.no - y2.a.no);
+  return { js, rows };
+}
+const NAMA_PER = { bulan: 'Bulan ini', lalu: 'Bulan lalu', tahun: 'Tahun ini', semua: 'Semua waktu' };
+function pgPeringkat() {
+  const { js, rows } = peringkatData(perPeringkat), medal = ['🥇', '🥈', '🥉'];
+  const sel = `<div class="card"><label class="fld"><span>Periode</span><select data-chg="peringkat-per">${Object.keys(NAMA_PER).map(k => `<option value="${k}" ${k === perPeringkat ? 'selected' : ''}>${NAMA_PER[k]}</option>`).join('')}</select></label></div>`;
+  if (!js.length || !rows.length) return { t: 'Peringkat Kehadiran', back: '#/lainnya', html: sel + '<div class="card center"><p class="muted">Belum ada pertemuan dengan daftar hadir terisi pada periode ini.</p><a class="btn" href="#/lainnya/jadwal">Buka Jadwal</a></div>' };
+  const penuh = rows.filter(r => r.c === js.length);
+  return {
+    t: 'Peringkat Kehadiran', back: '#/lainnya', html: sel + `<div class="card center"><span class="muted">${NAMA_PER[perPeringkat]} · ${js.length} pertemuan</span>${penuh.length ? `<p style="margin:6px 0 0">🌟 Hadir terus: <b>${penuh.map(r => esc(r.a.nama)).join(', ')}</b></p>` : ''}</div>
+<div class="card"><h2>Anggota paling rajin</h2><div class="list">${rows.map((r, i) => `<div class="it"><div class="no">${i < 3 && r.c ? medal[i] : i + 1}</div><div class="grow"><b>${esc(r.a.nama)}</b><div class="bar"><i class="${lvl(r.pct)}" style="width:${r.pct}%"></i></div></div><div class="pc ${lvl(r.pct)}t">${r.c}/${js.length}<small>${r.pct}%</small></div></div>`).join('')}</div></div>
+<button class="btn block" data-act="peringkat-bagi">📤 Bagikan peringkat ke WhatsApp</button>`
+  };
+}
+chg['peringkat-per'] = (d, el) => { perPeringkat = el.value; render(); };
+acts['peringkat-bagi'] = () => {
+  const { js, rows } = peringkatData(perPeringkat); if (!js.length) return;
+  const medal = ['🥇', '🥈', '🥉'];
+  openExt('https://wa.me/?text=' + encodeURIComponent(`🏆 *Peringkat kehadiran jamaah*\nYasin Tahlil & Arisan Dusun Bentong\n${NAMA_PER[perPeringkat]} (${js.length} pertemuan)\n\n${rows.map((r, i) => `${i < 3 && r.c ? medal[i] : (i + 1) + '.'} ${r.a.nama} – ${r.c}/${js.length} (${r.pct}%)`).join('\n')}\n\nJazakumullah khairan atas kehadirannya 🤲`));
+};
+
+/* ---------- ekspor data (CSV, bisa dibuka di Excel / Google Sheets) ---------- */
+const csvSel = v => { v = String(v ?? ''); return /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+const csv = rows => '﻿' + rows.map(r => r.map(csvSel).join(';')).join('\r\n');
+async function simpanFile(nama, isi, mime) {
+  try {
+    const { Filesystem, Share } = P();
+    if (isNative() && Filesystem && Share) {
+      const r = await Filesystem.writeFile({ path: nama, data: isi, directory: 'CACHE', encoding: 'utf8' });
+      await Share.share({ title: nama, text: nama, url: r.uri, dialogTitle: 'Simpan / kirim file' });
+    } else {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([isi], { type: mime || 'text/csv;charset=utf-8' })); a.download = nama; document.body.appendChild(a); a.click(); a.remove();
+    }
+  } catch (e) { toast('Gagal menyimpan file'); }
+}
+const EKS = {
+  anggota: () => ['anggota', csv([['No', 'Nama', 'Keluarga', 'No HP', 'Alamat', 'Tanggal lahir'], ...members().map(a => [a.no, a.nama, a.keluarga || '', a.hp || '', a.alamat || '', a.lahir || ''])])],
+  kas: () => ['kas', csv([['Tanggal', 'Akun', 'Jenis', 'Kategori', 'Keterangan', 'Jumlah'], ...[...S.kas].sort((a, b) => a.tgl.localeCompare(b.tgl)).map(k => [k.tgl, akunKas(k) === 'sosial' ? 'Dana Sosial' : 'Kas Jamaah', k.jenis === 'masuk' ? 'Masuk' : 'Keluar', k.kat || '', k.ket || '', k.jumlah])])],
+  hadir: () => {
+    const t = ymd(new Date()), js = S.jadwal.filter(j => j.tgl <= t && (j.hadir || []).length).sort((a, b) => a.tgl.localeCompare(b.tgl)), m = members();
+    return ['kehadiran', csv([['No', 'Nama', ...js.map(j => j.tgl), 'Hadir', 'Persen'], ...m.map(a => { const c = js.filter(j => (j.hadir || []).includes(a.id)).length; return [a.no, a.nama, ...js.map(j => (j.hadir || []).includes(a.id) ? 1 : 0), c, js.length ? Math.round(c / js.length * 100) + '%' : '']; })])];
+  },
+  iuran: () => {
+    const js = [...S.jadwal].sort((a, b) => a.tgl.localeCompare(b.tgl)), m = members();
+    return ['iuran', csv([['No', 'Nama', ...js.map(j => j.tgl), 'Total'], ...m.map(a => { const v = js.map(j => amtPaid(j, a.id)); return [a.no, a.nama, ...v, v.reduce((x, y) => x + y, 0)]; })])];
+  },
+  pemenang: () => ['pemenang-arisan', csv([['Tanggal', 'Putaran', 'No', 'Nama', 'Uang diterima'], ...[...S.pemenang].sort((a, b) => a.tgl.localeCompare(b.tgl)).map(w => [w.tgl, w.putaran, w.no, w.nama, w.terima || 0])])]
+};
+function pgEkspor() {
+  const b = (k, e, t, s) => `<div class="it"><div class="grow"><b>${e} ${t}</b><small>${s}</small></div><button class="btn ghost" data-act="ekspor" data-k="${k}">Simpan</button></div>`;
+  return {
+    t: 'Ekspor Data', back: '#/lainnya', html: `<div class="card list">${b('anggota', '👥', 'Daftar anggota', S.anggota.length + ' anggota')}${b('kas', '💰', 'Kas dan dana sosial', S.kas.length + ' transaksi')}${b('hadir', '📊', 'Tabel kehadiran', 'Per pertemuan dan persen')}${b('iuran', '💵', 'Iuran arisan', 'Per pertemuan dan total')}${b('pemenang', '🎡', 'Riwayat pemenang', S.pemenang.length + ' pemenang')}</div>
+<p class="muted center">File berformat CSV. Buka dengan Excel atau Google Sheets, lalu simpan sebagai Excel atau PDF kalau perlu dicetak. Nomor HP dan alamat ikut diekspor, jadi simpan filenya dengan hati-hati.</p>`
+  };
+}
+acts.ekspor = d => { const f = EKS[d.k]; if (!f) return; const [n, isi] = f(); simpanFile(`${n}-jamaah-bentong-${ymd(new Date())}.csv`, isi); };
 
 /* ---------- daftar almarhum ---------- */
 function pgAlmarhum() {
@@ -996,7 +1166,7 @@ chg.dark = (d, el) => { S.set.dark = el.checked; save(); applyTheme(); };
 chg.hijri = (d, el) => { S.set.hijriAdj = parseInt(el.value, 10) || 0; save(); toast('Tersimpan'); };
 
 /* ================= SINKRON DATA ================= */
-const SHARED = ['visi', 'misi', 'pengurus', 'anggota', 'links', 'iuran', 'putaran', 'pemenang', 'kas', 'jadwal', 'pengumuman', 'infoDesa', 'almarhum', 'satuKeluarga', 'santunan'];
+const SHARED = ['visi', 'misi', 'pengurus', 'anggota', 'links', 'iuran', 'putaran', 'pemenang', 'kas', 'jadwal', 'pengumuman', 'infoDesa', 'tuanRumah', 'tuanIdx', 'almarhum', 'satuKeluarga', 'santunan'];
 const syncRepo = () => (S.sync.repo || (window.JB_CONFIG && JB_CONFIG.REPO) || '').trim();
 const syncBranch = () => (S.sync.branch || (window.JB_CONFIG && JB_CONFIG.BRANCH) || 'main').trim();
 const rawUrl = () => `https://raw.githubusercontent.com/${syncRepo()}/${syncBranch()}/data/jamaah.json`;
@@ -1174,3 +1344,4 @@ render();
 setTimeout(() => reschedAll(false), 1500);
 if (!S.sync.asked) askRole();
 else if (roMode()) setTimeout(() => acts['sync-auto'](), 1200);
+if ('serviceWorker' in navigator && !isNative() && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => { });
